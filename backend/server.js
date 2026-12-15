@@ -52,6 +52,67 @@ app.post('/api/registo', (req, res) => {
     });
 });
 
+// 1. ROTA DE LOGIN (Verifica se o e-mail e a senha batem certo)
+app.post('/api/login', (req, res) => {
+    const { email, senha } = req.body;
+
+    // Desafio 1: Seleciona tudo da tabela 'utilizadores' onde o email e a senha_hash correspondam
+    const sql = 'SELECT * FROM utilizadores WHERE email = ? AND senha_hash = ?';
+
+    db.query(sql, [email, senha], (erro, resultados) => {
+        if (erro) {
+            return res.status(500).json({ erro: 'Erro interno no servidor.' });
+        }
+        // Se a lista de resultados vier vazia, as credenciais estão erradas
+        if (resultados.length === 0) {
+            return res.status(401).json({ erro: 'E-mail ou palavra-passe incorretos.' });
+        }
+
+        // Sucesso! Devolve os dados do utilizador (escondendo a palavra-passe por segurança)
+        const utilizador = resultados[0];
+        delete utilizador.senha_hash;
+
+        res.json({ 
+            mensagem: 'Login efetuado com sucesso!',
+            utilizador: utilizador
+        });
+    });
+});
+
+// 2. ROTA PARA LISTAR TAREFAS DE UM UTILIZADOR
+app.get('/api/tarefas/:utilizadorId', (req, res) => {
+    const { utilizadorId } = req.params;
+
+    // Desafio 2: Vai buscar todas as tarefas daquele utilizador_id
+    const sql = 'SELECT * FROM tarefas WHERE utilizador_id = ? ORDER BY criada_em DESC';
+
+    db.query(sql, [utilizadorId], (erro, resultados) => {
+        if (erro) {
+            return res.status(500).json({ erro: 'Erro ao procurar tarefas.' });
+        }
+        res.json(resultados);
+    });
+});
+
+// 3. ROTA PARA CRIAR UMA NOVA TAREFA
+app.post('/api/tarefas', (req, res) => {
+    const { utilizador_id, titulo, data_tarefa } = req.body;
+
+    // Desafio 3: Insere uma nova tarefa na tabela 'tarefas'
+    const sql = 'INSERT INTO tarefas (utilizador_id, titulo, data_tarefa) VALUES (?, ?, ?)';
+
+    db.query(sql, [utilizador_id, titulo, data_tarefa], (erro, resultado) => {
+        if (erro) {
+            return res.status(500).json({ erro: 'Erro ao criar tarefa.' });
+        }
+        res.status(201).json({ 
+            mensagem: 'Tarefa adicionada!',
+            tarefaId: resultado.insertId 
+        });
+    });
+});
+
+
 
 // 4. Ligar o servidor na porta 3000
 app.listen(3000, () => {
