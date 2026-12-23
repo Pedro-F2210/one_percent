@@ -40,12 +40,57 @@ abasChecklist.forEach(aba => {
 });
 
 
-let tarefas = [
-    { id: 1, texto: "Ler 20 páginas", concluida: false }
-];
+let tarefas = [];
 let filtroAtivo = "Todas";
-
 const listaUl = document.getElementById('lista-tarefas-ul');
+
+// 1. Verificar quem está logado e atualizar o nome na interface
+const dadosUtilizador = JSON.parse(localStorage.getItem('utilizador_one_percent'));
+
+function inicializarPerfil() {
+    if (!dadosUtilizador) return; // Se não houver login, mantém o padrão visual
+
+    const nomeSidebar = document.getElementById('pessoal-nome');
+    const iconeSidebar = document.getElementById('pessoal-icone');
+    const tituloBoasVindas = document.querySelector('h1');
+
+    if (nomeSidebar) nomeSidebar.textContent = dadosUtilizador.nome;
+    if (iconeSidebar) {
+        // Cria as iniciais (ex: "Pedro Fialho" -> "PF")
+        const iniciais = dadosUtilizador.nome.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        iconeSidebar.textContent = iniciais;
+    }
+    if (tituloBoasVindas) {
+        const primeiroNome = dadosUtilizador.nome.split(' ')[0];
+        tituloBoasVindas.textContent = `Olá, ${primeiroNome}. Vamos dar mais um passo?`;
+    }
+}
+
+// 2. Ir buscar as tarefas reais deste utilizador ao MySQL
+async function carregarTarefasDoBanco() {
+    if (!dadosUtilizador) {
+        renderizarTarefas();
+        atualizarPainelProgresso();
+        return;
+    }
+
+    try {
+        const resposta = await fetch(`http://localhost:3000/api/tarefas/${dadosUtilizador.id}`);
+        const dados = await resposta.json();
+        
+        // Mapeia 'titulo' do banco para 'texto' e converte 1/0 para true/false
+        tarefas = dados.map(t => ({
+            id: t.id,
+            texto: t.titulo,
+            concluida: Boolean(t.concluida)
+        }));
+
+        renderizarTarefas();
+        atualizarPainelProgresso();
+    } catch (erro) {
+        console.error('Erro ao carregar tarefas:', erro);
+    }
+}
 
 function atualizarPainelProgresso() {
     const total = tarefas.length;
@@ -110,11 +155,21 @@ function renderizarTarefas() {
             label.style.opacity = '0.5';
         }
 
-        checkbox.addEventListener('change', () => {
-            tarefa.concluida = checkbox.checked;
+        checkbox.addEventListener('change', async () => {
+            const novoEstado = checkbox.checked;
+            tarefa.concluida = novoEstado;
             renderizarTarefas();
             atualizarPainelProgresso();
+
+            if (dadosUtilizador) {
+                await fetch(`http://localhost:3000/api/tarefas/${tarefa.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ concluida: novoEstado })
+                });
+            }
         });
+
 
         li.appendChild(checkbox);
         li.appendChild(label);
@@ -130,18 +185,39 @@ function renderizarTarefas() {
 }
 
 
-function criarNovaTarefa() {
+async function criarNovaTarefa() {
     const texto = prompt("O que vais fazer a seguir?");
     if (texto && texto.trim() !== "") {
-        tarefas.push({
-            id: Date.now(),
-            texto: texto.trim(),
-            concluida: false
-        });
-        renderizarTarefas();
-        atualizarPainelProgresso();
+        const tituloLimpo = texto.trim();
+
+        if (!dadosUtilizador) {
+            alert("Faz login primeiro para guardares tarefas na tua conta!");
+            return;
+        }
+
+        // Data de hoje no formato YYYY-MM-DD que o MySQL exige
+        const hoje = new Date().toISOString().split('T')[0];
+
+        try {
+            const resposta = await fetch('http://localhost:3000/api/tarefas', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    utilizador_id: dadosUtilizador.id,
+                    titulo: tituloLimpo,
+                    data_tarefa: hoje
+                })
+            });
+
+            if (resposta.ok) {
+                carregarTarefasDoBanco(); // Recarrega a lista real do MySQL
+            }
+        } catch (erro) {
+            console.error('Erro ao guardar tarefa:', erro);
+        }
     }
 }
+
 
 const botaoTopoNovaTarefa = document.getElementById('topo-botao');
 if (botaoTopoNovaTarefa) {
@@ -247,5 +323,5 @@ if (formulario) {
     });
 }
 
-renderizarTarefas();
-atualizarPainelProgresso();
+inicializarPerfil();
+carregarTarefasDoBanco();

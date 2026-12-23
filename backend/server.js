@@ -112,6 +112,20 @@ app.post('/api/tarefas', (req, res) => {
     });
 });
 
+// 4. ROTA PARA ATUALIZAR ESTADO DA TAREFA (Concluída / Pendente)
+app.put('/api/tarefas/:id', (req, res) => {
+    const { id } = req.params;
+    const { concluida } = req.body;
+
+    const sql = 'UPDATE tarefas SET concluida = ? WHERE id = ?';
+
+    db.query(sql, [concluida, id], (erro) => {
+        if (erro) {
+            return res.status(500).json({ erro: 'Erro ao atualizar tarefa.' });
+        }
+        res.json({ mensagem: 'Tarefa atualizada com sucesso!' });
+    });
+});
 
 
 // 4. Ligar o servidor na porta 3000
