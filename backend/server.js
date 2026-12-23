@@ -1,3 +1,4 @@
+const bcrypt = require('bcrypt');
 const express = require('express');
 const mysql = require('mysql2');
 const cors = require('cors');
@@ -31,45 +32,53 @@ app.get('/api/health', (req, res) => {
 });
 
 // Rota para Registar Novo Utilizador
-app.post('/api/registo', (req, res) => {
-    // 1. Extrair os dados enviados pelo formulário
+app.post('/api/registo', async (req, res) => {
     const { nome, email, senha } = req.body;
 
-    // 2. Comando SQL para inserir na base de dados
-    const sql = 'INSERT INTO utilizadores (nome, email, senha_hash) VALUES (?, ?, ?)';
+    try {
+        // Encripta a palavra-passe antes de enviar para o MySQL
+        const senhaEncriptada = await bcrypt.hash(senha, 10);
 
-    // 3. Executar o comando no MySQL
-    db.query(sql, [nome, email, senha], (erro, resultado) => {
-        if (erro) {
-            console.error('Erro ao registar:', erro);
-            return res.status(500).json({ erro: 'Erro ao criar conta ou e-mail já registado.' });
-        }
+        const sql = 'INSERT INTO utilizadores (nome, email, senha_hash) VALUES (?, ?, ?)';
 
-        res.status(201).json({
-            mensagem: 'Utilizador criado com sucesso!',
-            utilizadorId: resultado.insertId
+        db.query(sql, [nome, email, senhaEncriptada], (erro, resultado) => {
+            if (erro) {
+                console.error('Erro ao registar:', erro);
+                return res.status(500).json({ erro: 'Erro ao criar conta ou e-mail já registado.' });
+            }
+            res.status(201).json({ 
+                mensagem: 'Utilizador criado com sucesso!',
+                utilizadorId: resultado.insertId 
+            });
         });
-    });
+    } catch (erro) {
+        res.status(500).json({ erro: 'Erro ao processar palavra-passe.' });
+    }
 });
 
 // 1. ROTA DE LOGIN (Verifica se o e-mail e a senha batem certo)
 app.post('/api/login', (req, res) => {
     const { email, senha } = req.body;
 
-    // Desafio 1: Seleciona tudo da tabela 'utilizadores' onde o email e a senha_hash correspondam
-    const sql = 'SELECT * FROM utilizadores WHERE email = ? AND senha_hash = ?';
+    const sql = 'SELECT * FROM utilizadores WHERE email = ?';
 
-    db.query(sql, [email, senha], (erro, resultados) => {
+    db.query(sql, [email], async (erro, resultados) => {
         if (erro) {
             return res.status(500).json({ erro: 'Erro interno no servidor.' });
         }
-        // Se a lista de resultados vier vazia, as credenciais estão erradas
         if (resultados.length === 0) {
             return res.status(401).json({ erro: 'E-mail ou palavra-passe incorretos.' });
         }
 
-        // Sucesso! Devolve os dados do utilizador (escondendo a palavra-passe por segurança)
         const utilizador = resultados[0];
+
+        // Compara a senha escrita no formulário com o hash guardado no MySQL
+        const senhaCorreta = await bcrypt.compare(senha, utilizador.senha_hash);
+
+        if (!senhaCorreta) {
+            return res.status(401).json({ erro: 'E-mail ou palavra-passe incorretos.' });
+        }
+
         delete utilizador.senha_hash;
 
         res.json({ 
@@ -78,6 +87,7 @@ app.post('/api/login', (req, res) => {
         });
     });
 });
+
 
 // 2. ROTA PARA LISTAR TAREFAS DE UM UTILIZADOR
 app.get('/api/tarefas/:utilizadorId', (req, res) => {
