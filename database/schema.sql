@@ -14,7 +14,7 @@ CREATE TABLE if not exists utilizadores(
 );  
 
 CREATE TABLE IF NOT EXISTS tarefas(
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+id BIGINT AUTO_INCREMENT PRIMARY KEY,
     utilizador_id BIGINT NOT NULL,
     titulo VARCHAR(255) NOT NULL,
     concluida BOOLEAN DEFAULT FALSE,
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS tarefas(
 
 CREATE TABLE IF NOT EXISTS progresso_diario(
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    utilizador_id BIGINT NOT NULL,
     data_registo DATE NOT NULL, 
     minutos_focados INT DEFAULT 0,
     intencao_dia VARCHAR(255),
