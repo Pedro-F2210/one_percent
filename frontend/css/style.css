@@ -173,6 +173,20 @@ main > h1 {
     margin: 10px;
 }
 
+#btn-logout {
+    display: none;
+    background-color: #64748B;
+    color: var(--texto-botao);
+    border: none;
+    padding: 9px 8px;
+}
+
+#btn-logout:hover {
+    box-shadow: 0 0 15px 5px #DC5555;
+    background-color: #be4949;
+    color: #111;
+}
+
 #progresso-info {
     display: inline-block;
     margin: 0px;

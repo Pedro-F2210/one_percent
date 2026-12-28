@@ -47,24 +47,56 @@ const listaUl = document.getElementById('lista-tarefas-ul');
 // 1. Verificar quem está logado e atualizar o nome na interface
 const dadosUtilizador = JSON.parse(localStorage.getItem('utilizador_one_percent'));
 
+
 function inicializarPerfil() {
-    if (!dadosUtilizador) return; // Se não houver login, mantém o padrão visual
+    if (!dadosUtilizador) return; // Mantém o padrão visual se não houver login
 
     const nomeSidebar = document.getElementById('pessoal-nome');
     const iconeSidebar = document.getElementById('pessoal-icone');
     const tituloBoasVindas = document.querySelector('h1');
 
-    if (nomeSidebar) nomeSidebar.textContent = dadosUtilizador.nome;
+    // Atualiza os dados do perfil
+    if (nomeSidebar) {
+        nomeSidebar.textContent = dadosUtilizador.nome;
+    }
+
     if (iconeSidebar) {
         // Cria as iniciais (ex: "Pedro Fialho" -> "PF")
-        const iniciais = dadosUtilizador.nome.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        const iniciais = dadosUtilizador.nome
+            .split(' ')
+            .map(n => n[0])
+            .join('')
+            .substring(0, 2)
+            .toUpperCase();
+
         iconeSidebar.textContent = iniciais;
     }
+
     if (tituloBoasVindas) {
         const primeiroNome = dadosUtilizador.nome.split(' ')[0];
         tituloBoasVindas.textContent = `Olá, ${primeiroNome}. Vamos dar mais um passo?`;
     }
+
+    // Atualiza os botões do topo conforme o estado da sessão
+    const btnLogin = document.getElementById('btn-login');
+    const btnRegisto = document.getElementById('btn-registo');
+    const btnLogout = document.getElementById('btn-logout');
+
+    if (btnLogin) btnLogin.style.display = 'none';
+    if (btnRegisto) btnRegisto.style.display = 'none';
+
+    if (btnLogout) {
+        btnLogout.style.display = 'inline-block';
+
+        btnLogout.addEventListener('click', () => {
+            if (confirm(`Queres terminar a sessão de ${dadosUtilizador.nome}?`)) {
+                localStorage.removeItem('utilizador_one_percent');
+                window.location.href = 'login.html';
+            }
+        });
+    }
 }
+
 
 // 2. Ir buscar as tarefas reais deste utilizador ao MySQL
 async function carregarTarefasDoBanco() {
