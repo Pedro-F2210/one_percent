@@ -124,6 +124,35 @@ async function carregarTarefasDoBanco() {
     }
 }
 
+// 3. Ir buscar os minutos de foco de hoje ao MySQL
+async function carregarProgressoFoco() {
+    const pObjetivo = document.getElementById('tempo-objetivo');
+    const pMinutos = document.getElementById('tempo-minuto');
+
+    if (!dadosUtilizador) return;
+
+    // Atualiza o objetivo diário do utilizador (ex: 60 minutos)
+    if (pObjetivo) {
+        pObjetivo.textContent = `Objetivo diário: ${dadosUtilizador.objetivo_foco_minutos || 60} minutos`;
+    }
+
+    const hoje = new Date().toISOString().split('T')[0];
+
+    try {
+        const resposta = await fetch(`http://localhost:3000/api/progresso/${dadosUtilizador.id}/${hoje}`);
+        if (!resposta.ok) return; // Se der erro no servidor, mantém o 0 no ecrã
+
+        const dados = await resposta.json();
+
+        if (pMinutos) {
+            const minutos = dados.minutos_focados ?? 0;
+            pMinutos.innerHTML = `<span class="num-grande">${minutos}</span> minutos hoje`;
+        }
+    } catch (erro) {
+        console.error('Erro ao carregar progresso de foco:', erro);
+    }
+}
+
 function atualizarPainelProgresso() {
     const total = tarefas.length;
     const concluidas = tarefas.filter(t => t.concluida).length;
@@ -155,6 +184,19 @@ function atualizarPainelProgresso() {
     if (spanTodas) spanTodas.textContent = total;
     if (spanPendentes) spanPendentes.textContent = pendentes;
     if (spanConcluidas) spanConcluidas.textContent = concluidas;
+
+        // Atualiza o título da barra do temporizador com a primeira tarefa pendente
+    const tituloTarefaFoco = document.querySelector('#temporizador h3');
+    if (tituloTarefaFoco) {
+        const primeiraPendente = tarefas.find(t => !t.concluida);
+        if (primeiraPendente) {
+            tituloTarefaFoco.textContent = primeiraPendente.texto;
+        } else if (tarefas.length > 0) {
+            tituloTarefaFoco.textContent = "Todas as tarefas concluídas!";
+        } else {
+            tituloTarefaFoco.textContent = "Adiciona uma tarefa para focar";
+        }
+    }
 }
 
 function renderizarTarefas() {
@@ -305,7 +347,7 @@ if (btnIniciarFoco) {
 }
 
 if (btnConcluirFoco) {
-    btnConcluirFoco.addEventListener('click', function() {
+    btnConcluirFoco.addEventListener('click', async function() {
         // 1. Para o tempo
         clearInterval(cronometro);
         
@@ -320,10 +362,30 @@ if (btnConcluirFoco) {
         }
         
         // Faz reset do cronómetro de volta para os 25:00 no ecrã
+                // Faz reset do cronómetro
         segundosFoco = 1500;
-        if (textoTempoMinuto) {
-            textoTempoMinuto.innerHTML = formatarCronometro(segundosFoco);
+
+        // Se o utilizador estiver logado e tiver focado pelo menos 1 minuto, guarda no MySQL
+        if (dadosUtilizador && minutosCompletos > 0) {
+            const hoje = new Date().toISOString().split('T')[0];
+            try {
+                await fetch('http://localhost:3000/api/progresso/foco', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        utilizador_id: dadosUtilizador.id,
+                        data_registo: hoje,
+                        minutos: minutosCompletos
+                    })
+                });
+            } catch (erro) {
+                console.error('Erro ao guardar minutos de foco:', erro);
+            }
         }
+
+        // Atualiza o cartão de tempo de foco com o valor real do banco
+        carregarProgressoFoco();
+
         
         // 4. Mostra o resultado do foco
         setTimeout(() => {
@@ -357,3 +419,4 @@ if (formulario) {
 
 inicializarPerfil();
 carregarTarefasDoBanco();
+carregarProgressoFoco();
