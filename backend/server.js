@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const express = require('express');
 const mysql = require('mysql2');
 const cors = require('cors');
@@ -10,10 +12,10 @@ app.use(express.json());
 
 // 1. Configuração da ligação ao MySQL (XAMPP padrão)
 const db = mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '', // No XAMPP a password do root vem vazia por padrão
-    database: 'one_percent_db'
+    host: process.env.DB_HOST,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME
 });
 
 // 2. Testar se a base de dados responde
@@ -61,6 +63,7 @@ app.post('/api/login', (req, res) => {
 
     db.query(sql, [email, senha], (erro, resultados) => {
         if (erro) {
+            console.error('ERRO NO LOGIN:', erro);
             return res.status(500).json({ erro: 'Erro interno no servidor.' });
         }
         // Se a lista de resultados vier vazia, as credenciais estão erradas
@@ -112,6 +115,40 @@ app.post('/api/tarefas', (req, res) => {
     });
 });
 
+// 5. OBTER PROGRESSO DE HOJE (Minutos focados)
+app.get('/api/progresso/:utilizadorId/:data', (req, res) => {
+    const { utilizadorId, data } = req.params;
+    const sql = 'SELECT * FROM progresso_diario WHERE utilizador_id = ? AND data_registo = ?';
+
+    db.query(sql, [utilizadorId, data], (erro, resultados) => {
+        if (erro) return res.status(500).json({ erro: 'Erro ao buscar progresso.' });
+        
+        // Se ainda não há registo hoje, devolve 0 minutos
+        if (resultados.length === 0) {
+            return res.json({ minutos_focados: 0 });
+        }
+        res.json(resultados[0]);
+    });
+});
+
+// 6. SOMAR MINUTOS DE FOCO DE HOJE
+app.post('/api/progresso/foco', (req, res) => {
+    const { utilizador_id, data_registo, minutos } = req.body;
+
+    // Se já existe registo hoje, soma os minutos; se não existe, cria a linha!
+    const sql = `
+        INSERT INTO progresso_diario (utilizador_id, data_registo, minutos_focados) 
+        VALUES (?, ?, ?) 
+        ON DUPLICATE KEY UPDATE minutos_focados = minutos_focados + ?
+    `;
+
+    db.query(sql, [utilizador_id, data_registo, minutos, minutos], (erro) => {
+        if (erro) return res.status(500).json({ erro: 'Erro ao guardar minutos de foco.' });
+        res.json({ mensagem: 'Tempo de foco registado com sucesso!' });
+    });
+});
+
+
 // 4. ROTA PARA ATUALIZAR ESTADO DA TAREFA (Concluída / Pendente)
 app.put('/api/tarefas/:id', (req, res) => {
     const { id } = req.params;
@@ -128,7 +165,9 @@ app.put('/api/tarefas/:id', (req, res) => {
 });
 
 
-// 4. Ligar o servidor na porta 3000
-app.listen(3000, () => {
-    console.log('Servidor a correr em http://localhost:3000');
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+    console.log(`Servidor a correr em http://localhost:${PORT}`);
 });
+
