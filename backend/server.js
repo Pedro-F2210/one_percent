@@ -12,21 +12,15 @@ app.use(cors());
 app.use(express.json());
 
 // 1. Configuração da ligação ao MySQL (XAMPP padrão)
-const db = mysql.createConnection({
+const db = mysql.createPool({
     host: process.env.DB_HOST,
+    port: process.env.DB_PORT || 3306,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
+    database: process.env.DB_NAME,
+    ssl: process.env.DB_HOST !== 'localhost' ? { rejectUnauthorized: false } : null
 });
 
-// 2. Testar se a base de dados responde
-db.connect((erro) => {
-    if (erro) {
-        console.error('Erro ao ligar ao MySQL:', erro);
-        return;
-    }
-    console.log('Ligado com sucesso à base de dados MySQL (one_percent_db)!');
-});
 
 // 3. Primeira rota de teste (Health Check)
 app.get('/api/health', (req, res) => {
