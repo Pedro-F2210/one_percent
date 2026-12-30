@@ -19,7 +19,7 @@ if (formRegisto) {
 
         // 4. Enviar os dados para a tua API Node.js
         try {
-            const resposta = await fetch('http://localhost:3000/api/registo', {
+            const resposta = await fetch('https://one-percent-api.onrender.com/api/registo', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -54,7 +54,7 @@ if (formLogin) {
         const senha = document.getElementById('isenha').value;
 
         try {
-            const resposta = await fetch('http://localhost:3000/api/login', {
+            const resposta = await fetch('https://one-percent-api.onrender.com/api/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
