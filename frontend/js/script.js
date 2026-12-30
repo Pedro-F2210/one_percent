@@ -107,7 +107,7 @@ async function carregarTarefasDoBanco() {
     }
 
     try {
-        const resposta = await fetch(`http://localhost:3000/api/tarefas/${dadosUtilizador.id}`);
+        const resposta = await fetch(`https://onrender.com/api/tarefas/${dadosUtilizador.id}`);
         const dados = await resposta.json();
         
         // Mapeia 'titulo' do banco para 'texto' e converte 1/0 para true/false
@@ -139,7 +139,7 @@ async function carregarProgressoFoco() {
     const hoje = new Date().toISOString().split('T')[0];
 
     try {
-        const resposta = await fetch(`http://localhost:3000/api/progresso/${dadosUtilizador.id}/${hoje}`);
+        const resposta = await fetch(`https://onrender.com/api/progresso/${dadosUtilizador.id}/${hoje}`);
         if (!resposta.ok) return; // Se der erro no servidor, mantém o 0 no ecrã
 
         const dados = await resposta.json();
@@ -236,7 +236,7 @@ function renderizarTarefas() {
             atualizarPainelProgresso();
 
             if (dadosUtilizador) {
-                await fetch(`http://localhost:3000/api/tarefas/${tarefa.id}`, {
+                await fetch(`https://onrender.com/api/tarefas/${tarefa.id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ concluida: novoEstado })
@@ -273,7 +273,7 @@ async function criarNovaTarefa() {
         const hoje = new Date().toISOString().split('T')[0];
 
         try {
-            const resposta = await fetch('http://localhost:3000/api/tarefas', {
+            const resposta = await fetch('https://onrender.com/api/tarefas', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -369,7 +369,7 @@ if (btnConcluirFoco) {
         if (dadosUtilizador && minutosCompletos > 0) {
             const hoje = new Date().toISOString().split('T')[0];
             try {
-                await fetch('http://localhost:3000/api/progresso/foco', {
+                await fetch('https://onrender.com/api/progresso/foco', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
